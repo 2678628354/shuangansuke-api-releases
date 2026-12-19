@@ -1,8 +1,8 @@
 # 双安本机 API 完整版
 
-[下载 Windows x64 完整版](https://github.com/2678628354/shuangansuke-api-releases/releases/download/v2.7.2/shuangansuke-api-2.7.2-win-x64.zip) · [所有版本和校验文件](https://github.com/2678628354/shuangansuke-api-releases/releases)
+[下载 Windows x64 完整版](https://github.com/2678628354/shuangansuke-api-releases/releases/download/v2.7.3/shuangansuke-api-2.7.3-win-x64.zip) · [所有版本和校验文件](https://github.com/2678628354/shuangansuke-api-releases/releases)
 
-v2.7.2 支持查商品 ROI、预估利润和广告系列，也能创建或修改选品、复制 B 页、建立 A/B 关联、更新像素、检查域名和上传图片。需要使用自己的双安账号，操作范围由当前账号在中文 F 组、中文 C 组的实际权限决定。
+v2.7.3 支持查商品 ROI、预估利润和广告系列，也能创建或修改选品、复制 B 页、建立 A/B 关联、更新像素、检查域名和上传图片。需要使用自己的双安账号，操作范围由当前账号在中文 F 组、中文 C 组的实际权限决定。
 
 ## 在看板里使用
 
@@ -16,7 +16,7 @@ v2.7.2 支持查商品 ROI、预估利润和广告系列，也能创建或修改
 2. 双击 `Start-API.cmd`，保留窗口。打开[本机连接页](http://127.0.0.1:18767/)查看状态。若端口已被看板只读版使用，先在「商品面板 → 连接 API」停止内置服务。已有完整版运行时直接使用即可。
 3. 在 Chrome 打开 `chrome://extensions`，开启开发者模式，选择「加载已解压的扩展程序」，指定 `assets\chrome-connector\extension`。已有配套插件可以继续用。
 4. 登录自己的[双安后台](https://shuangansuke.com/)，在该网页点击「雙安一鍵連接 API」。回本机连接页核对部门权限。账号只有一个组的权限时请选择对应的组。
-5. [检查本机状态](http://127.0.0.1:18767/health)，`version` 为 `2.7.2`，`productWritesEnabled` 和 `abPagesEnabled` 为 `true` 表示完整版在运行。`sessionLoaded` 只说明已加载登录，实际有效性请用 `GET /api/session/check` 核对。
+5. [检查本机状态](http://127.0.0.1:18767/health)，`version` 为 `2.7.3`，`productWritesEnabled` 和 `abPagesEnabled` 为 `true` 表示完整版在运行。`sessionLoaded` 只说明已加载登录，实际有效性请用 `GET /api/session/check` 核对。
 
 使用独立 ZIP 时按 Ctrl+C 可停止服务。更新前先等正在进行的做品操作完成，再停止旧版。保留 `scripts\service\.state` 内的本机记录，同一台电脑、同一 Windows 用户下更新程序文件。请勿将运行过的目录重新打包转发。
 
