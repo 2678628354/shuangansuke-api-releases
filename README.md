@@ -1,8 +1,8 @@
 # 双安本机 API 完整版
 
-[下载 Windows x64 完整版](https://github.com/2678628354/shuangansuke-api-releases/releases/download/v2.8.3/shuangansuke-api-2.8.3-win-x64.zip) · [所有版本和校验文件](https://github.com/2678628354/shuangansuke-api-releases/releases)
+[下载 Windows x64 完整版](https://github.com/2678628354/shuangansuke-api-releases/releases/download/v2.8.5/shuangansuke-api-2.8.5-win-x64.zip) · [所有版本和校验文件](https://github.com/2678628354/shuangansuke-api-releases/releases)
 
-v2.8.3 新增客服 LINE 单独修改、未采用选品回收与恢复。继续支持 B 页模板切换、93 号同页结账核验。可查商品 ROI、预估利润和广告系列，也能创建或修改选品、复制 B 页、建立 A/B 关联、更新像素、检查域名和上传图片。需要使用自己的双安账号，操作范围由当前账号在中文 F 组、中文 C 组的实际权限决定。
+v2.8.5 支持单独修改套餐说明中的 LINE，也能与商品客服账号一起更新。登录过期时，连接页会提示重新登录。继续支持 B 页模板切换、93 号同页结账核验。可查商品 ROI、预估利润和广告系列，也能创建或修改选品、复制 B 页、建立 A/B 关联、更新像素、检查域名和上传图片。需要使用自己的双安账号，操作范围由当前账号在中文 F 组、中文 C 组的实际权限决定。
 
 ## 在看板里使用
 
@@ -16,7 +16,7 @@ v2.8.3 新增客服 LINE 单独修改、未采用选品回收与恢复。继续�
 2. 双击 `Start-API.cmd`，保留窗口。打开[本机连接页](http://127.0.0.1:18767/)查看状态。若端口已被看板只读版使用，先在「商品面板 → 连接 API」停止内置服务。已有完整版运行时直接使用即可。
 3. 在 Chrome 打开 `chrome://extensions`，开启开发者模式，选择「加载已解压的扩展程序」，指定 `assets\chrome-connector\extension`。已有配套插件可以继续用。
 4. 登录自己的[双安后台](https://shuangansuke.com/)，在该网页点击「雙安一鍵連接 API」。回本机连接页核对部门权限。账号只有一个组的权限时请选择对应的组。
-5. [检查本机状态](http://127.0.0.1:18767/health)，`version` 为 `2.8.3`，`productWritesEnabled` 和 `abPagesEnabled` 为 `true` 表示完整版在运行。`sessionLoaded` 只说明已加载登录，实际有效性请用 `GET /api/session/check` 核对。
+5. [检查本机状态](http://127.0.0.1:18767/health)，`version` 为 `2.8.5`，`productWritesEnabled` 和 `abPagesEnabled` 为 `true` 表示完整版在运行。`sessionLoaded` 只说明已加载登录，实际有效性请用 `GET /api/session/check` 核对。
 
 使用独立 ZIP 时按 Ctrl+C 可停止服务。更新前先等正在进行的做品操作完成，再停止旧版。保留 `scripts\service\.state` 内的本机记录，同一台电脑、同一 Windows 用户下更新程序文件。请勿将运行过的目录重新打包转发。
 
@@ -36,11 +36,23 @@ v2.8.3 新增客服 LINE 单独修改、未采用选品回收与恢复。继续�
 
 商品和系列支持按北京时间查询最多 93 天，含首尾。系列按市场过滤时同时传 `splitMarkets=true` 与两位大写 `market`。写入客户端默认只预检，实际保存需要明确授权、请求文件和唯一操作标识。写入接口的字段格式版本与服务版本单独维护。
 
-## 单独修改客服 LINE
+## v2.8.5 修改套餐 LINE 和客服 LINE
 
-1. 用 `GET /api/products/:id` 核对目标商品、部门、当前 `product.sellerContactLine` 和 `product.revision`。仅支持 A 页、B 页和未被采用的 C 选品。已采用选品请分别指定获准修改的目标页。
-2. 将请求保存为 `line.json`，例如 `{"sellerContactLine":"@example","expectedRevision":"当前版本","dryRun":true}`。保留原账号的 @ 前缀，不传网址。账号相同就跳过。
-3. 先执行 `write PATCH /api/products/:id/line --body line.json`，核对预检中的目标和修改前后账号。此操作只改客服 LINE，保留 LINE 像素、详情中的链接和二维码、价格及关联关系。
+使用 `PATCH /api/products/:id/line`，仅针对已授权的 A 页、B 页或未采用的 C 选品。先检查 `/health.packageLinePatchEnabled` 及 `GET /api/product-writes/schema` 中的 `lineScope.modes`。旧服务不支持套餐模式。
+
+| 要改的位置 | 请求中的 lineScope | 修改范围 |
+| --- | --- | --- |
+| 套餐上的 LINE | `packages` | 只替换套餐内部名称 name 和外部名称 foreignName 中的 LINE 账号，包括不可销售的说明行 |
+| 客服和套餐一起改 | `both` | 同一次保存同时处理商品客服和套餐账号 |
+| 仅客服字段 | `contact` 或省略 | 只更新商品 sellerContactLine，兼容旧请求 |
+
+1. 用 `GET /api/products/:id` 查看 `product.sellerContactLine`、`product.packageLines` 和 `product.revision`。用户说“改套餐上的 LINE”时用 `packages`，即使客服字段已是新账号也要独立检查套餐。若只改特定套餐，传 `componentIds` 字符串数组，使用摘要中的 componentId。省略时处理当前商品所有识别到的套餐 LINE。
+2. 保存请求为 `line.json`，把示例账号和版本换成本次确认值。保留实际账号前缀 @。例如只修改套餐可用下面的请求。
+
+       {"lineScope":"packages","sellerContactLine":"@example","expectedRevision":"当前版本","dryRun":true}
+
+3. 用客户端 `write PATCH /api/products/:id/line --body line.json` 预检。核对 `plan.packageChanges` 的套餐 ID、内外名称字段和新旧账号，以及 `plan.changedFields`。只替换带 LINE 标识的账号，如「有任何問題可以私訊小編，LINE：@example」。不修改价格、数量、可售开关、详情、二维码、链接、像素或其他商品。无匹配、指定套餐不符或已采用的 C 选品会停止写入。
+4. 仅在已授权且预检通过后，用同一请求加 `--execute --key SAVED_KEY`，替换为已保存的唯一标识。检查 `verified` 并独立读取两个位置的账号。结果不明时查询原标识的状态，不换标识重发。
 
 ## 回收和恢复选品
 
@@ -58,7 +70,7 @@ v2.8.3 新增客服 LINE 单独修改、未采用选品回收与恢复。继续�
 
 ## 查询双安后台的结账配置
 
-先用 `GET /api/checkout/schema` 确认接口可用。服务版本看 `/health.version`。商品写入格式为 2.8.3，结账查询格式为 1。只读报表服务没有这些接口。商品参数用本次授权的 B 页字符串 ID。
+先用 `GET /api/checkout/schema` 确认接口可用。服务版本看 `/health.version`。商品写入格式为 2.8.5，结账查询格式为 1。只读报表服务没有这些接口。商品参数用本次授权的 B 页字符串 ID。
 
 | GET 路径 | 检查内容 |
 | --- | --- |
