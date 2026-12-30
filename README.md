@@ -1,8 +1,8 @@
 # 双安本机 API 完整版
 
-[下载 Windows x64 完整版](https://github.com/2678628354/shuangansuke-api-releases/releases/download/v2.8.1/shuangansuke-api-2.8.1-win-x64.zip) · [所有版本和校验文件](https://github.com/2678628354/shuangansuke-api-releases/releases)
+[下载 Windows x64 完整版](https://github.com/2678628354/shuangansuke-api-releases/releases/download/v2.8.3/shuangansuke-api-2.8.3-win-x64.zip) · [所有版本和校验文件](https://github.com/2678628354/shuangansuke-api-releases/releases)
 
-v2.8.1 支持单独切换 B 页模板、检查 93 号同页表单刷新，并改进配送地区加载和商品详情标记检查。支持查商品 ROI、预估利润和广告系列，也能创建或修改选品、复制 B 页、建立 A/B 关联、更新像素、检查域名和上传图片。需要使用自己的双安账号，操作范围由当前账号在中文 F 组、中文 C 组的实际权限决定。
+v2.8.3 新增客服 LINE 单独修改、未采用选品回收与恢复。继续支持 B 页模板切换、93 号同页结账核验。可查商品 ROI、预估利润和广告系列，也能创建或修改选品、复制 B 页、建立 A/B 关联、更新像素、检查域名和上传图片。需要使用自己的双安账号，操作范围由当前账号在中文 F 组、中文 C 组的实际权限决定。
 
 ## 在看板里使用
 
@@ -16,7 +16,7 @@ v2.8.1 支持单独切换 B 页模板、检查 93 号同页表单刷新，并改
 2. 双击 `Start-API.cmd`，保留窗口。打开[本机连接页](http://127.0.0.1:18767/)查看状态。若端口已被看板只读版使用，先在「商品面板 → 连接 API」停止内置服务。已有完整版运行时直接使用即可。
 3. 在 Chrome 打开 `chrome://extensions`，开启开发者模式，选择「加载已解压的扩展程序」，指定 `assets\chrome-connector\extension`。已有配套插件可以继续用。
 4. 登录自己的[双安后台](https://shuangansuke.com/)，在该网页点击「雙安一鍵連接 API」。回本机连接页核对部门权限。账号只有一个组的权限时请选择对应的组。
-5. [检查本机状态](http://127.0.0.1:18767/health)，`version` 为 `2.8.1`，`productWritesEnabled` 和 `abPagesEnabled` 为 `true` 表示完整版在运行。`sessionLoaded` 只说明已加载登录，实际有效性请用 `GET /api/session/check` 核对。
+5. [检查本机状态](http://127.0.0.1:18767/health)，`version` 为 `2.8.3`，`productWritesEnabled` 和 `abPagesEnabled` 为 `true` 表示完整版在运行。`sessionLoaded` 只说明已加载登录，实际有效性请用 `GET /api/session/check` 核对。
 
 使用独立 ZIP 时按 Ctrl+C 可停止服务。更新前先等正在进行的做品操作完成，再停止旧版。保留 `scripts\service\.state` 内的本机记录，同一台电脑、同一 Windows 用户下更新程序文件。请勿将运行过的目录重新打包转发。
 
@@ -36,6 +36,18 @@ v2.8.1 支持单独切换 B 页模板、检查 93 号同页表单刷新，并改
 
 商品和系列支持按北京时间查询最多 93 天，含首尾。系列按市场过滤时同时传 `splitMarkets=true` 与两位大写 `market`。写入客户端默认只预检，实际保存需要明确授权、请求文件和唯一操作标识。写入接口的字段格式版本与服务版本单独维护。
 
+## 单独修改客服 LINE
+
+1. 用 `GET /api/products/:id` 核对目标商品、部门、当前 `product.sellerContactLine` 和 `product.revision`。仅支持 A 页、B 页和未被采用的 C 选品。已采用选品请分别指定获准修改的目标页。
+2. 将请求保存为 `line.json`，例如 `{"sellerContactLine":"@example","expectedRevision":"当前版本","dryRun":true}`。保留原账号的 @ 前缀，不传网址。账号相同就跳过。
+3. 先执行 `write PATCH /api/products/:id/line --body line.json`，核对预检中的目标和修改前后账号。此操作只改客服 LINE，保留 LINE 像素、详情中的链接和二维码、价格及关联关系。
+
+## 回收和恢复选品
+
+- 用 `GET /api/selections/:id/recycle-status` 查询状态。只有未采用且未关联 B 页的 C 选品可以移入回收站或恢复。此功能不提供永久删除。
+- 仅在明确授权后，使用 `POST /api/selections/:id/recycle` 或 `POST /api/selections/:id/restore`。请求包含 `expectedRevision`、准确的内部编号字符串 `expectedInternalCode` 和 `dryRun`。恢复前重新读取版本和状态。
+- 新增写入接口均默认预检。把路径的 `:id` 替换成商品字符串 ID。确认预检结果和授权范围后，在客户端命令中加 `--execute --key SAVED_KEY`，将 SAVED_KEY 替换为本次保存的唯一标识。保存后检查 `verified` 并独立回读账号或回收状态。响应不明时查询 `GET /api/write-operations/:key`，不要换标识重试。
+
 ## 单独切换 B 页模板
 
 在完整版中，`GET /api/product-writes/schema` 的 `endpoints.patchTemplate` 为 `PATCH /api/products/:id/template`。支持切换到 `style93` 和 `style70`，只修改指定 B 页的模板，不同步源选品或其他页面。更新 API 不会改动任何商品。
@@ -46,7 +58,7 @@ v2.8.1 支持单独切换 B 页模板、检查 93 号同页表单刷新，并改
 
 ## 查询双安后台的结账配置
 
-先用 `GET /api/checkout/schema` 确认接口可用。服务版本看 `/health.version`。商品写入格式为 2.8.1，结账查询格式为 1。只读报表服务没有这些接口。商品参数用本次授权的 B 页字符串 ID。
+先用 `GET /api/checkout/schema` 确认接口可用。服务版本看 `/health.version`。商品写入格式为 2.8.3，结账查询格式为 1。只读报表服务没有这些接口。商品参数用本次授权的 B 页字符串 ID。
 
 | GET 路径 | 检查内容 |
 | --- | --- |
